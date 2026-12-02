@@ -43,6 +43,7 @@ class ProjectControllerTest {
                 ProjectStatus.ACTIVE,
                 Instant.parse("2026-11-24T01:23:00.123Z"),
                 Instant.parse("2026-11-24T01:23:00.123Z"),
+                null,
                 null
         );
 
@@ -88,6 +89,7 @@ class ProjectControllerTest {
                 ProjectStatus.ACTIVE,
                 Instant.parse("2026-11-24T01:23:00.123Z"),
                 Instant.parse("2026-11-24T01:23:00.123Z"),
+                null,
                 null
         );
 
@@ -143,6 +145,7 @@ class ProjectControllerTest {
                 ProjectStatus.ACTIVE,
                 Instant.parse("2026-11-24T01:23:00.123Z"),
                 Instant.parse("2026-11-24T01:23:00.123Z"),
+                null,
                 null
         );
 
@@ -187,6 +190,7 @@ class ProjectControllerTest {
                 ProjectStatus.INACTIVE,
                 Instant.parse("2026-11-24T01:23:00.123Z"),
                 Instant.parse("2026-11-24T02:23:00.123Z"),
+                null,
                 null
         );
 
