@@ -3,7 +3,7 @@ CREATE TABLE project (
                          name         VARCHAR(255) NOT NULL,
                          created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
                          updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
-                         inactive_at   TIMESTAMPTZ  NULL,
+                         inactive_at  TIMESTAMPTZ  NULL,
                          deleted_at   TIMESTAMPTZ  NULL,
 
                          CONSTRAINT project_deleted_at_check CHECK (
