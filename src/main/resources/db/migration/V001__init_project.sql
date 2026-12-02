@@ -12,9 +12,7 @@ CREATE TABLE project (
 );
 
 CREATE INDEX project_list_idx
-    ON project (created_at DESC, uid)
-    WHERE deleted_at IS NULL
-      AND inactive_at IS NULL;
+    ON project (created_at DESC, uid);
 
 CREATE UNIQUE INDEX project_available_name_uidx
     ON project (lower(name))
