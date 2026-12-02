@@ -22,12 +22,13 @@ info:
 
     ## Бизнес-URL
 
-    Бизнес-URL состоит из базовой части (`route` - константное имя типа ссылки,
-    например `getUserImage`, без слэшей в начале и конце) и карты параметров (query-параметры,
-    например `?id=123`). Сервер канонизирует параметры в ключ `params_key`:
+    Бизнес-URL состоит из базовой части ("route" - например `getUserImage`, без слэшей в начале и конце) 
+    и карты параметров (query-параметры, например `?id=123`). 
+    Сервер канонизирует параметры:
     ключи сортируются лексикографически, значения percent-декодируются и
     приводятся к строкам; дубликаты ключей и пустые имена параметров отклоняются
-    (400). Ссылка уникальна в пределах проекта: `(projectUid, route, params_key)`.
+    (400). Потом всё собирается в businessUrl.
+    Ссылка уникальна в пределах проекта: `(projectUid, businessUrl)`.
 
     ## Статусы ссылки (File.status)
 
@@ -212,9 +213,7 @@ paths:
                 value:
                   file: avatar.jpg
                   projectUid: ads
-                  route: getUserImage
-                  params: 
-                    id: 123
+                  businessUrl: getUserImage?id=123
                   filename: avatar.jpg
                   contentDisposition: INLINE
                   metadata: 
@@ -234,7 +233,7 @@ paths:
                   $ref: '#/components/examples/FileAvatar'
         '200':
           description: |
-            Ссылка с таким (projectUid, route, params_key) уже существует и checksum
+            Ссылка с таким (projectUid, businessUrl) уже существует и checksum
             совпадает - идемпотентный повтор, состояние не изменилось. Клиент может
             безопасно ретраить загрузку.
           content:
@@ -402,9 +401,7 @@ paths:
       description: |
         Основной эндпоинт отдачи: nginx проксирует сюда запросы вида
         /files/{projectUid}/{route}?... Query-параметры передаются как есть и
-        канонизируются сервером в params_key (см. описание info); в OpenAPI они
-        не объявляются по отдельности, потому что карта параметров произвольная -
-        кодогенераторам учитывать это при формировании запроса.
+        канонизируются сервером.
         X-Project-File-Uid в ответе - идентификатор
         ссылки для последующего управления (PATCH/DELETE).
       security: []
@@ -601,8 +598,7 @@ components:
         Базовая часть бизнес-URL (route) - константное имя типа ссылки без слэшей в начале и конце.
         Карта параметров передаётся в строке запроса. Пример: запрос
         GET /files/ads/getUserImage/file?id=123 соответствует пути
-        /files/{projectUid}/{*businessUrl} с projectUid=ads, businessUrl=getUserImage/file
-        и query ?id=123.
+        /files/{projectUid}/{*businessUrl} с projectUid=ads, businessUrl=getUserImage/file?id=123
       schema:
         type: string
         minLength: 1
@@ -831,7 +827,7 @@ components:
     File:
       type: object
       description: Бизнес-ссылка на файл (ProjectFile) вместе со сведениями о блобе
-      required: [projectFileUid, projectUid, route, params, businessUrl, contentType, contentDisposition, metadata, status, revision, createdAt, updatedAt, storage]
+      required: [projectFileUid, projectUid, businessUrl, contentType, contentDisposition, metadata, status, revision, createdAt, updatedAt, storage]
       properties:
         projectFileUid:
           type: string
@@ -840,16 +836,10 @@ components:
         projectUid:
           type: string
           example: 'ads'
-        route:
-          type: string
-          description: Базовая часть бизнес-URL
-          example: 'note/image/prev'
-        params:
-          $ref: '#/components/schemas/UrlParams'
         businessUrl:
           type: string
-          description: 'Канонический бизнес-URL: /{route}?{отсортированные параметры}'
-          example: /getUserImage?id=123
+          description: 'Канонический бизнес-URL: {route}?{отсортированные параметры}'
+          example: getUserImage?id=123
         filename:
           type: [string, 'null']
           description: Имя для Content-Disposition
@@ -858,7 +848,7 @@ components:
           type: string
           description: Эффективный Content-Type отдачи (переопределение или определённый для блоба)
           example: 'image/jpeg'
-        contectDisposition:
+        contentDisposition:
           $ref: '#/components/schemas/ContentDisposition'
         cacheControl:
           type: [string, 'null']
@@ -895,7 +885,7 @@ components:
     FileUploadRequest:
       type: object
       description: Добавление файла
-      required: [file, projectUid, route]
+      required: [file, projectUid, businessUrl]
       properties:
         file:
           type: string
@@ -906,13 +896,10 @@ components:
           type: string
           description: Проект, к которому привязывается ссылка
           example: ads
-        route:
+        businessUrl:
           type: string
-          maxLength: 128
-          description: Базовая часть бизнес-URL
-          example: getUserImage
-        params:
-          $ref: '#/components/schemas/UrlParams'
+          description: 'Канонический бизнес-URL: {route}?{отсортированные параметры}'
+          example: getUserImage?id=123
         filename:
           type: string
           maxLength: 255
@@ -1018,27 +1005,22 @@ components:
   responses:
     BadRequest:
       description: |
-        Некорректный запрос. Коды: DUPLICATE_PARAM - query-параметр встречается
-        более одного раза; INVALID_ROUTE - route содержит недопустимые символы
-        (слэши в начале или конце); INVALID_JSON - params/metadata не являются корректным JSON-объектом;
+        Некорректный запрос. Коды: INVALID_URL - бизнес-URL содержит недопустимые символы
+        (слэши в начале или конце); INVALID_METADATA - metadata не являются корректным JSON-объектом;
         VALIDATION_FAILED - прочие ошибки валидации.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
-            duplicateParam:
+            invalidUrl:
               value:
-                code: DUPLICATE_PARAM
-                message: 'Параметр "id" встречается в запросе более одного раза'
-            invalidRoute:
-              value:
-                code: INVALID_ROUTE
-                message: 'route не должен содержать "/" в начале или конце'
+                code: INVALID_URL
+                message: 'бизнес-URL не должен содержать "/" в начале или конце'
             invalidJson:
               value:
-                code: INVALID_JSON
-                message: 'params должен быть корректным JSON-объектом'
+                code: INVALID_METADATA
+                message: 'metadata должна быть корректным JSON-объектом'
     NotFound:
       description: |
         Не найдено. Коды: PROJECT_NOT_FOUND - проект не существует; FILE_NOT_FOUND -
@@ -1137,10 +1119,7 @@ components:
       value:
         projectFileUid: '0192b1f0-8a3c-7d2e-9f4a-5b6c7d8e9f0a'
         projectUid: ads
-        route: getUserImage
-        params:
-          id: '123'
-        businessUrl: /getUserImage?id=123
+        businessUrl: getUserImage?id=123
         filename: avatar.jpg
         contentType: image/jpeg
         contentTypeOverride: null
@@ -1184,7 +1163,7 @@ components:
       description: Ошибка в случае неуникального бизнес-URL
       value:
         code: URL_TAKEN
-        message: 'Бизнес-URL /getUserImage?id=123 уже занят файлом с другим контентом'
+        message: 'Бизнес-URL getUserImage?id=123 уже занят файлом с другим контентом'
         existing:
           projectFileUid: '0192b1f0-8a3c-7d2e-9f4a-5b6c7d8e9f0a'
           checksum: '3f7a9b0c1d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e'
