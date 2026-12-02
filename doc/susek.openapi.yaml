@@ -32,7 +32,7 @@ info:
     ## Статусы ссылки (File.status)
 
     - ACTIVE - видна, контент отдаётся;
-    - INACTIVE - скрыта: отдача контента отвечает 404 («файла нет»), метаданные
+    - INACTIVE - скрыта (заполняется `inactiveAt`): отдача контента отвечает 404 («файла нет»), метаданные
       доступны управляющим эндпоинтам; возвращается PATCH-ем `{"status":"ACTIVE"}`;
     - DELETED - мягкое удаление (заполняется `deletedAt`); контент отвечает 410;
       URL освобождается и может быть занят новой загрузкой. Физический блоб удаляет
@@ -726,6 +726,10 @@ components:
           type: string
           format: date-time
           example: '2026-11-24T01:23:00.123Z'
+        inactiveAt:
+          type: [string, 'null']
+          format: date-time
+          example: '2026-11-24T01:23:00.123Z'
         deletedAt:
           type: [string, 'null']
           format: date-time
@@ -780,13 +784,15 @@ components:
               status: ACTIVE
               createdAt: '2026-11-24T01:23:00.123Z'
               updatedAt: '2026-11-24T01:23:00.123Z'
+              inactiveAt: null
               deletedAt: null
             - uid: billing
               name: Платёжный шлюз
               status: DELETED
               createdAt: '2026-10-15T14:00:00.000Z'
               updatedAt: '2026-11-20T09:30:00.500Z'
-              deletedAt: '2026-11-20T09:30:00.500Z'    
+              inactiveAt: '2026-11-21T09:30:00.500Z'
+              deletedAt: '2026-11-22T09:30:00.500Z'    
         total:
           type: integer
           description: Всего проектов, удовлетворяющих фильтру
@@ -872,6 +878,10 @@ components:
           example: '2026-11-24T01:23:00.123Z'
         updatedAt:
           type: string
+          format: date-time
+          example: '2026-11-24T01:23:00.123Z'
+        inactiveAt:
+          type: [string, 'null']
           format: date-time
           example: '2026-11-24T01:23:00.123Z'
         deletedAt:
@@ -1094,6 +1104,7 @@ components:
         status: ACTIVE
         createdAt: '2026-01-12T09:15:00Z'
         updatedAt: '2026-01-12T09:15:00Z'
+        inactiveAt: null
         deletedAt: null
     ProjectNotes:
       description: Пример для изменения проекта
@@ -1112,12 +1123,14 @@ components:
             status: ACTIVE
             createdAt: '2026-01-12T09:15:00Z'
             updatedAt: '2026-01-12T09:15:00Z'
+            inactiveAt: null
             deletedAt: null
           - uid: notes
             name: Сервис заметок
             status: ACTIVE
             createdAt: '2026-01-12T09:15:00Z'
             updatedAt: '2026-01-12T09:15:00Z'
+            inactiveAt: null
             deletedAt: null
     FileAvatar:
       description: Пример метаданных файла
@@ -1139,6 +1152,7 @@ components:
         revision: 3
         createdAt: '2026-11-19T14:03:11Z'
         updatedAt: '2026-11-19T14:03:11Z'
+        inactiveAt: null
         deletedAt: null
         storage:
           storageFileUid: '0192b1f0-8a3c-7d2e-9f4a-5b6c7d8e9f0b'
