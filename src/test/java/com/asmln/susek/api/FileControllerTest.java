@@ -43,7 +43,7 @@ public class FileControllerTest {
     private FileService fileService;
 
     @Test
-    void uploadFile_returns201() throws Exception {
+    void uploadFile_returns200() throws Exception {
         var projectFileUid = UUID.randomUUID();
         var storageFileUid = UUID.randomUUID();
         var fileBytes = "avatar-binary-content".getBytes(StandardCharsets.UTF_8);

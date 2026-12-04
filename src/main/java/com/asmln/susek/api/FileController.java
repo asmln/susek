@@ -32,6 +32,14 @@ public class FileController implements FileApi {
     }
 
     @Override
+	/*
+	Грустная история с multipart/form-data.
+	Для такого типа openapi-processor-spring делает все параметры обязательными и @NotNull.
+	У нас явно есть необязательные параметры (обязательны в спецификации [file, projectUid, businessUrl, filename, contentType, contentDisposition]).
+	Делаем так:
+	- cacheControl == '' - значит null
+	- metadata == '{}' - значит null
+	 */
 	public ResponseEntity<File> uploadFile(
 			MultipartFile file, String projectUid, String businessUrl, String filename, String contentType,
 			ContentDisposition contentDisposition, String cacheControl, JsonNode metadata
@@ -45,8 +53,8 @@ public class FileController implements FileApi {
 					filename,
 					contentType,
 					contentDisposition,
-					cacheControl,
-					metadata
+					cacheControl.isBlank() ? null : cacheControl,
+					metadata.isObject() && metadata.isEmpty() ? null : metadata
 			);
 			var fileResult = fileService.uploadFile(fileUpload);
 			URI location = URI.create("/files/" + fileResult.projectFileUid());

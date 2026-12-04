@@ -215,9 +215,21 @@ paths:
                   projectUid: ads
                   businessUrl: getUserImage?id=123
                   filename: avatar.jpg
+                  contentType: image/jpeg
                   contentDisposition: INLINE
+                  cacheControl: ''
                   metadata: 
                     uploadedBy: user-77
+              avatar2:
+                value:
+                  file: avatar2.jpg
+                  projectUid: ads
+                  businessUrl: getUserImage?id=123
+                  filename: avatar.jpg
+                  contentType: image/jpeg
+                  contentDisposition: INLINE
+                  cacheControl: ''
+                  metadata: {}
       responses:
         '200':
           description: | 
@@ -877,7 +889,7 @@ components:
     FileUploadRequest:
       type: object
       description: Добавление файла
-      required: [file, projectUid, businessUrl]
+      required: [file, projectUid, businessUrl, filename, contentType, contentDisposition]
       properties:
         file:
           type: string
