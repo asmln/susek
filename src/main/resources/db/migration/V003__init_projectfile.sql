@@ -4,6 +4,7 @@ CREATE TABLE project_file (
                               storage_file_uid    UUID          NOT NULL,
                               business_url        VARCHAR(1024) NOT NULL, -- нормализованный бизнес-URL с упорядоченными параметрами, например: getUserImage?id=123
                               filename            VARCHAR(255)  NOT NULL,
+                              cache_control       VARCHAR(255)  NULL,
                               content_disposition VARCHAR(32)   NOT NULL DEFAULT 'INLINE',
                               metadata            JSONB         NOT NULL DEFAULT '{}'::jsonb,
                               created_at          TIMESTAMPTZ   NOT NULL DEFAULT now(),
