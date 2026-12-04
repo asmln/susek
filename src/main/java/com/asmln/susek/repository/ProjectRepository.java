@@ -176,21 +176,16 @@ public class ProjectRepository {
     }
 
     private Project mapProject(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
-        var deletedAt = getInstant(rs, "deleted_at");
-        var inactiveAt = getInstant(rs, "inactive_at");
+        var deletedAt = JdbcUtil.getInstant(rs, "deleted_at");
+        var inactiveAt = JdbcUtil.getInstant(rs, "inactive_at");
         return new Project(
                 rs.getString("uid"),
                 rs.getString("name"),
                 deletedAt != null ? ProjectStatus.DELETED : (inactiveAt != null ? ProjectStatus.INACTIVE : ProjectStatus.ACTIVE),
-                getInstant(rs,"created_at"),
-                getInstant(rs, "updated_at"),
+                JdbcUtil.getInstant(rs,"created_at"),
+                JdbcUtil.getInstant(rs, "updated_at"),
                 inactiveAt,
                 deletedAt
         );
-    }
-
-    private Instant getInstant(ResultSet rs, String columnName) throws SQLException {
-        OffsetDateTime odt = rs.getObject(columnName, OffsetDateTime.class);
-        return odt != null ? odt.toInstant() : null;
     }
 }
