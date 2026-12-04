@@ -1,0 +1,121 @@
+package com.asmln.susek.api;
+
+import com.asmln.rest.api.FileApi;
+import com.asmln.rest.model.*;
+import com.asmln.susek.model.FileNotChangedDownload;
+import com.asmln.susek.model.FileStreamDownload;
+import com.asmln.susek.model.FileUpload;
+import com.asmln.susek.model.exception.FileBadRequestException;
+import com.asmln.susek.service.FileService;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.JsonNode;
+
+import java.io.IOException;
+import java.net.URI;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+
+@RestController
+public class FileController implements FileApi {
+
+	private final FileService fileService;
+
+    public FileController(FileService fileService) {
+        this.fileService = fileService;
+    }
+
+    @Override
+	public ResponseEntity<File> uploadFile(
+			MultipartFile file, String projectUid, String businessUrl, String filename, String contentType,
+			ContentDisposition contentDisposition, String cacheControl, JsonNode metadata
+	) {
+		try {
+			var fileUpload = FileUpload.from(
+					file,
+					file.getInputStream(),
+					projectUid,
+					businessUrl,
+					filename,
+					contentType,
+					contentDisposition,
+					cacheControl,
+					metadata
+			);
+			var fileResult = fileService.uploadFile(fileUpload);
+			URI location = URI.create("/files/" + fileResult.projectFileUid());
+			return ResponseEntity.ok()
+					.header(HttpHeaders.LOCATION, location.toString())
+					.body(fileResult);
+		} catch (IOException ex) {
+			throw new FileBadRequestException("Поток не передан");
+		}
+	}
+
+	@Override
+	public ResponseEntity<Resource> downloadFileByUid(UUID projectFileUid, String ifNoneMatch) {
+		var fileContent = fileService.downloadFile(projectFileUid, ifNoneMatch);
+		return switch (fileContent) {
+			case FileStreamDownload fsd -> {
+				InputStreamResource resource = new InputStreamResource(fsd.content());
+				yield ResponseEntity.ok()
+						.header("X-Project-File-Uid", fsd.projectFileUid().toString())
+						.header(HttpHeaders.LAST_MODIFIED, fsd.updatedAt().truncatedTo(ChronoUnit.SECONDS).toString())
+						.header(HttpHeaders.CACHE_CONTROL, fsd.cacheControl())
+						.header(HttpHeaders.CONTENT_DISPOSITION, fsd.contentDisposition().getValue())
+						.headers(HttpUtil.jsonNodeToHeaders(fsd.metadata()))
+						.eTag(fsd.checksum())
+						.contentType(MediaType.parseMediaType(fsd.contentType()))
+						.body(resource);
+			}
+            case FileNotChangedDownload fnd -> ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+					.header("X-Project-File-Uid", fnd.projectFileUid().toString())
+					.header(HttpHeaders.CACHE_CONTROL, fnd.cacheControl())
+					.headers(HttpUtil.jsonNodeToHeaders(fnd.metadata()))
+					.eTag(fnd.checksum())
+					.build();
+        };
+	}
+
+	@Override
+	public ResponseEntity<Void> headFileByUid(UUID projectFileUid) {
+		return null;
+	}
+
+	@Override
+	public ResponseEntity<File> updateFile(UUID projectFileUid, FileUpdate body) {
+		return null;
+	}
+
+	@Override
+	public ResponseEntity<Void> deleteFile(UUID projectFileUid) {
+		return null;
+	}
+
+	@Override
+	public ResponseEntity<File> getFileMetadata(UUID projectFileUid) {
+		return null;
+	}
+
+	@Override
+	public ResponseEntity<Resource> downloadFileByBusinessUrl(String projectUid, String businessUrl, String ifNoneMatch) {
+		return null;
+	}
+
+	@Override
+	public ResponseEntity<Void> headFileByBusinessUrl(String projectUid, String businessUrl, String ifNoneMatch) {
+		return null;
+	}
+
+	@Override
+	public ResponseEntity<File> replaceFileByBusinessUrl(String projectUid, String businessUrl, String ifMatch, String xFileFilename, String xContentType, ContentDisposition xDisposition, String xCacheControl, Resource body) {
+		return null;
+	}
+
+}

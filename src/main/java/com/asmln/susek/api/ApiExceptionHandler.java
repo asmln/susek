@@ -1,5 +1,6 @@
 package com.asmln.susek.api;
 
+import com.asmln.susek.model.exception.FileBadRequestException;
 import com.asmln.susek.model.exception.ProjectGoneException;
 import com.asmln.susek.model.exception.ProjectNotFoundException;
 import com.asmln.susek.model.exception.ProjectUidAlreadyTakenException;
@@ -24,5 +25,10 @@ class ApiExceptionHandler {
     @ExceptionHandler(ProjectUidAlreadyTakenException.class)
     ProblemDetail conflict(ProjectUidAlreadyTakenException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(FileBadRequestException.class)
+    ProblemDetail badRequest(FileBadRequestException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 }
