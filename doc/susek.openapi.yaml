@@ -219,23 +219,15 @@ paths:
                   metadata: 
                     uploadedBy: user-77
       responses:
-        '201':
-          description: Файл загружен
+        '200':
+          description: | 
+            Файл загружен. 
+            Если ссылка с таким (projectUid, businessUrl) уже существует и checksum
+            совпадает - идемпотентный повтор, состояние не изменилось. 
+            Клиент может безопасно ретраить загрузку.
           headers:
             Location:
               $ref: '#/components/headers/LocationFile'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/File'
-              examples:
-                avatar:
-                  $ref: '#/components/examples/FileAvatar'
-        '200':
-          description: |
-            Ссылка с таким (projectUid, businessUrl) уже существует и checksum
-            совпадает - идемпотентный повтор, состояние не изменилось. Клиент может
-            безопасно ретраить загрузку.
           content:
             application/json:
               schema:
@@ -953,16 +945,6 @@ components:
           description: Произвольные метаданные
           example:
             sign: кошечка
-    UrlParams:
-          type: object
-          additionalProperties: true
-          description: |
-            Карта параметров бизнес-URL - JSON-строка, например {"id":"123"}.
-            Все значения приводятся к строкам; дубликаты ключей и пустые имена
-            отклоняются (400). Канонизируется в params_key (сортировка ключей,
-            percent-decoding).
-          example:
-            id: 123
     Error:
       type: object
       description: Ошибка, возвращаемая сервисом
