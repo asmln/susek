@@ -1,6 +1,9 @@
 package com.asmln.susek.api;
 
-import com.asmln.rest.model.*;
+import com.asmln.rest.model.ContentDisposition;
+import com.asmln.rest.model.File;
+import com.asmln.rest.model.FileStatus;
+import com.asmln.rest.model.StorageFile;
 import com.asmln.susek.model.FileStreamDownload;
 import com.asmln.susek.service.FileService;
 import org.junit.jupiter.api.Test;
@@ -96,7 +99,7 @@ public class FileControllerTest {
                         .param("cacheControl", "")
                         .param("metadata", metadata))
                 .andExpect(status().isOk())
-                .andExpect(header().exists(HttpHeaders.LOCATION))
+                .andExpect(header().string(HttpHeaders.LOCATION, "/files/" + projectFileUid))
                 .andExpect(jsonPath("$.projectFileUid").value(projectFileUid.toString()))
                 .andExpect(jsonPath("$.projectUid").value(PROJECT_UID_ADS))
                 .andExpect(jsonPath("$.status").value(FileStatus.ACTIVE.getValue()))

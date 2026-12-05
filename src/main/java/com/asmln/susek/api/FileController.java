@@ -49,7 +49,7 @@ public class FileController implements FileApi {
 					file,
 					file.getInputStream(),
 					projectUid,
-					businessUrl,
+					HttpUtil.normalizeUrl(businessUrl),
 					filename,
 					contentType,
 					contentDisposition,
