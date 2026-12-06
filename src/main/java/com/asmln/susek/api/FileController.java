@@ -67,14 +67,14 @@ public class FileController implements FileApi {
 
 	@Override
 	public ResponseEntity<Resource> downloadFileByUid(UUID projectFileUid, String ifNoneMatch) {
-		var fileContent = fileService.downloadFile(projectFileUid, ifNoneMatch);
+		var fileContent = fileService.downloadFile(projectFileUid, normalizeEtag(ifNoneMatch));
 		return switch (fileContent) {
 			case FileStreamDownload fsd -> ResponseEntity.ok()
                     .header("X-Project-File-Uid", fsd.projectFileUid().toString())
                     .lastModified(fsd.updatedAt())
                     .header(HttpHeaders.CACHE_CONTROL, fsd.cacheControl())
                     .header(HttpHeaders.CONTENT_DISPOSITION, fsd.contentDisposition().getValue())
-                    .headers(HttpUtil.jsonNodeToHeaders(fsd.metadata()))
+					.headers(HttpUtil.jsonNodeToHeaders(fsd.metadata()))
                     .eTag(fsd.checksum())
                     .contentType(MediaType.parseMediaType(fsd.contentType()))
 					.contentLength(fsd.size())
@@ -122,6 +122,20 @@ public class FileController implements FileApi {
 	@Override
 	public ResponseEntity<File> replaceFileByBusinessUrl(String projectUid, String businessUrl, String ifMatch, String xFileFilename, String xContentType, ContentDisposition xDisposition, String xCacheControl, Resource body) {
 		return null;
+	}
+
+	private static String normalizeEtag(String etag) {
+		if (etag == null) {
+			return null;
+		}
+		var value = etag.trim();
+		if (value.startsWith("W/")) {          // слабый ETag
+			value = value.substring(2);
+		}
+		if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+			value = value.substring(1, value.length() - 1);
+		}
+		return value.isEmpty() ? null : value;
 	}
 
 }

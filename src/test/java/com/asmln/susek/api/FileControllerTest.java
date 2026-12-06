@@ -262,7 +262,10 @@ public class FileControllerTest {
                         )
                 );
 
-        mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
+        mockMvc.perform(
+                    get("/files/{projectFileUid}", testFile.projectFileUid())
+                        .header(HttpHeaders.IF_NONE_MATCH, "\"" + testFile.checksum() + "\"")
+                )
                 .andExpect(status().isNotModified())
                 .andExpect(header().string("X-Project-File-Uid", testFile.projectFileUid().toString()))
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + testFile.checksum() + "\""))
