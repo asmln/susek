@@ -8,6 +8,7 @@ import com.asmln.susek.service.ProjectService;
 import java.time.Instant;
 import java.util.List;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -36,6 +37,7 @@ class ProjectControllerTest {
     private ProjectService projectService;
 
     @Test
+    @DisplayName("Успешная выдача списка проектов")
     void listProjects_returns200AndProjects() throws Exception {
         var project = new Project(
                 PROJECT_UID,
@@ -70,6 +72,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("400 для списка проектов с неправильным limit")
     void listProjects_returns400ForInvalidLimit() throws Exception {
         mockMvc.perform(get("/projects")
                         .param("limit", "-1")
@@ -80,6 +83,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("Успешное создание проекта")
     void createProject_returns201AndLocation() throws Exception {
         var request = new ProjectCreate(PROJECT_UID, "Сервис объявлений");
 
@@ -113,6 +117,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("400 - проект с пустым именем")
     void createProject_returns400WhenNameIsBlank() throws Exception {
         var request = new ProjectCreate(PROJECT_UID, "");
 
@@ -125,6 +130,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("409 - UID-проекта занят")
     void createProject_returns409WhenUidIsTaken() throws Exception {
         var request = new ProjectCreate(PROJECT_UID, "Сервис объявлений");
 
@@ -138,6 +144,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("Успешное получение проекта")
     void getProject_returns200() throws Exception {
         var project = new Project(
                 PROJECT_UID,
@@ -161,6 +168,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("404 - проект отсутствует")
     void getProject_returns404WhenProjectIsMissing() throws Exception {
         when(projectService.getByUid(PROJECT_UID))
                 .thenThrow(new ProjectNotFoundException(PROJECT_UID));
@@ -171,6 +179,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("410 - проект удалён")
     void getProject_returns410WhenProjectIsDeleted() throws Exception {
         when(projectService.getByUid(PROJECT_UID))
                 .thenThrow(new ProjectGoneException(PROJECT_UID));
@@ -181,6 +190,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("Успешное обновление проекта")
     void updateProject_returns200() throws Exception {
         var request = new ProjectUpdate("Новое имя", ProjectUpdateStatus.INACTIVE);
 
@@ -209,6 +219,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("404 - обновление отсутствующего проекта")
     void updateProject_returns404WhenProjectIsMissing() throws Exception {
         var request = new ProjectUpdate("Новое имя", ProjectUpdateStatus.INACTIVE);
 
@@ -222,6 +233,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("Успешное удаление проекта")
     void deleteProject_returns204() throws Exception {
         doNothing().when(projectService).delete(PROJECT_UID);
 
@@ -233,6 +245,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("Повторное удаление проекта идемпотентно")
     void deleteProject_isIdempotentAndReturns204Again() throws Exception {
         doNothing().when(projectService).delete(PROJECT_UID);
 
@@ -246,6 +259,7 @@ class ProjectControllerTest {
     }
 
     @Test
+    @DisplayName("404 - удаление несуществующего проекта")
     void deleteProject_returns404WhenProjectIsMissing() throws Exception {
         doThrow(new ProjectNotFoundException(PROJECT_UID))
                 .when(projectService)
