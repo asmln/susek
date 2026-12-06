@@ -5,7 +5,12 @@ import com.asmln.rest.model.File;
 import com.asmln.rest.model.FileStatus;
 import com.asmln.rest.model.StorageFile;
 import com.asmln.susek.model.FileStreamDownload;
+import com.asmln.susek.model.exception.ConflictUrlTakenException;
+import com.asmln.susek.model.exception.ProjectGoneException;
+import com.asmln.susek.model.exception.ProjectNotFoundException;
 import com.asmln.susek.service.FileService;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -17,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -26,6 +32,7 @@ import java.util.HexFormat;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -45,33 +52,55 @@ public class FileControllerTest {
     @MockitoBean
     private FileService fileService;
 
-    @Test
-    void uploadFile_returns200() throws Exception {
-        var projectFileUid = UUID.randomUUID();
-        var storageFileUid = UUID.randomUUID();
-        var fileBytes = "avatar-binary-content".getBytes(StandardCharsets.UTF_8);
-        var checksum = sha256Hex(fileBytes);
-        var checksumAlg = "SHA256";
-        var fileName = "avatar.jpg";
-        var contentType = MediaType.IMAGE_JPEG_VALUE;
-        var contentDisposition = ContentDisposition.INLINE;
-        var filePart = new MockMultipartFile(
-                "file", fileName, contentType, fileBytes
-        );
-        var businessUrl = "getUserImage?a=1";
-        var metadata = "{\"uploadedBy\":\"user-77\"}";
+    private static TestFile testFile;
 
+    private record TestFile (
+            UUID projectFileUid,
+            UUID storageFileUid,
+            byte[] fileBytes,
+            String checksum,
+            String checksumAlg,
+            String fileName,
+            String contentType,
+            ContentDisposition contentDisposition,
+            String businessUrl,
+            String metadata
+    ) {}
+
+    @BeforeAll
+    static void beforeAll() {
+        var fileBytes = "avatar-binary-content".getBytes(StandardCharsets.UTF_8);
+        testFile = new TestFile(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                fileBytes,
+                sha256Hex(fileBytes),
+                "SHA256",
+                "avatar.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                ContentDisposition.INLINE,
+                "getUserImage?a=1",
+                "{\"uploadedBy\":\"user-77\"}"
+        );
+    }
+
+    @Test
+    @DisplayName("Успешная загрузка файла")
+    void uploadFile_returns200() throws Exception {
+        var file = new MockMultipartFile(
+                "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
+        );
         when(fileService.uploadFile(any()))
                 .thenReturn(
                         new File(
-                                projectFileUid,
+                                testFile.projectFileUid(),
                                 PROJECT_UID_ADS,
-                                businessUrl,
-                                fileName,
-                                contentType,
-                                contentDisposition,
+                                testFile.businessUrl(),
+                                testFile.fileName(),
+                                testFile.contentType(),
+                                testFile.contentDisposition(),
                                 null,
-                                objectMapper.readTree(metadata),
+                                objectMapper.readTree(testFile.metadata()),
                                 FileStatus.ACTIVE,
                                 0,
                                 Instant.now(),
@@ -79,37 +108,112 @@ public class FileControllerTest {
                                 null,
                                 null,
                                 new StorageFile(
-                                        storageFileUid,
-                                        filePart.getSize(),
-                                        checksum,
-                                        checksumAlg,
-                                        contentType,
+                                        testFile.storageFileUid(),
+                                        file.getSize(),
+                                        testFile.checksum(),
+                                        testFile.checksumAlg(),
+                                        testFile.contentType(),
                                         Instant.now()
                                 )
                         )
                 );
 
         mockMvc.perform(multipart("/files")
-                        .file(filePart)
+                        .file(file)
                         .param("projectUid", PROJECT_UID_ADS)
-                        .param("businessUrl", businessUrl)
-                        .param("filename", fileName)
-                        .param("contentDisposition", contentDisposition.getValue())
-                        .param("contentType", contentType)
+                        .param("businessUrl", testFile.businessUrl())
+                        .param("filename", testFile.fileName())
+                        .param("contentDisposition", testFile.contentDisposition().getValue())
+                        .param("contentType", testFile.contentType())
                         .param("cacheControl", "")
-                        .param("metadata", metadata))
+                        .param("metadata", testFile.metadata()))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.LOCATION, "/files/" + projectFileUid))
-                .andExpect(jsonPath("$.projectFileUid").value(projectFileUid.toString()))
+                .andExpect(header().string(HttpHeaders.LOCATION, "/files/" + testFile.projectFileUid()))
+                .andExpect(jsonPath("$.projectFileUid").value(testFile.projectFileUid().toString()))
                 .andExpect(jsonPath("$.projectUid").value(PROJECT_UID_ADS))
                 .andExpect(jsonPath("$.status").value(FileStatus.ACTIVE.getValue()))
-                .andExpect(jsonPath("$.businessUrl").value(businessUrl))
-                .andExpect(jsonPath("$.storage.checksumAlg").value(checksumAlg))
-                .andExpect(jsonPath("$.storage.checksum").value(checksum))
+                .andExpect(jsonPath("$.businessUrl").value(testFile.businessUrl()))
+                .andExpect(jsonPath("$.storage.checksumAlg").value(testFile.checksumAlg()))
+                .andExpect(jsonPath("$.storage.checksum").value(testFile.checksum()))
                 .andReturn();
     }
 
     @Test
+    @DisplayName("400 для исключения в процессе загрузки файла")
+    void uploadFile_returns400ForIOException() throws Exception {
+        var file = mock(MockMultipartFile.class);
+        when(file.getInputStream()).thenThrow(new IOException("boom"));
+        mockMvc.perform(multipart("/files")
+                    .file(file)
+                    .param("projectUid", PROJECT_UID_ADS)
+                    .param("businessUrl", testFile.businessUrl())
+                    .param("filename", testFile.fileName())
+                    .param("contentDisposition", testFile.contentDisposition().getValue())
+                    .param("contentType", testFile.contentType())
+                    .param("cacheControl", "")
+                    .param("metadata", testFile.metadata()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("404 - Project не найден")
+    void uploadFile_returns404ForProjectNotFound() throws Exception {
+        var file = new MockMultipartFile(
+                "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
+        );
+        when(fileService.uploadFile(any())).thenThrow(new ProjectNotFoundException(PROJECT_UID_ADS));
+        mockMvc.perform(multipart("/files")
+                        .file(file)
+                        .param("projectUid", PROJECT_UID_ADS)
+                        .param("businessUrl", testFile.businessUrl())
+                        .param("filename", testFile.fileName())
+                        .param("contentDisposition", testFile.contentDisposition().getValue())
+                        .param("contentType", testFile.contentType())
+                        .param("cacheControl", "")
+                        .param("metadata", testFile.metadata()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("410 - Project удалён")
+    void uploadFile_returns410ForProjectGone() throws Exception {
+        var file = new MockMultipartFile(
+                "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
+        );
+        when(fileService.uploadFile(any())).thenThrow(new ProjectGoneException(PROJECT_UID_ADS));
+        mockMvc.perform(multipart("/files")
+                        .file(file)
+                        .param("projectUid", PROJECT_UID_ADS)
+                        .param("businessUrl", testFile.businessUrl())
+                        .param("filename", testFile.fileName())
+                        .param("contentDisposition", testFile.contentDisposition().getValue())
+                        .param("contentType", testFile.contentType())
+                        .param("cacheControl", "")
+                        .param("metadata", testFile.metadata()))
+                .andExpect(status().isGone());
+    }
+
+    @Test
+    @DisplayName("409 - конфликт URL'ов")
+    void uploadFile_returns409ForConflictUrlTaken() throws Exception {
+        var file = new MockMultipartFile(
+                "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
+        );
+        when(fileService.uploadFile(any())).thenThrow(new ConflictUrlTakenException(testFile.businessUrl()));
+        mockMvc.perform(multipart("/files")
+                        .file(file)
+                        .param("projectUid", PROJECT_UID_ADS)
+                        .param("businessUrl", testFile.businessUrl())
+                        .param("filename", testFile.fileName())
+                        .param("contentDisposition", testFile.contentDisposition().getValue())
+                        .param("contentType", testFile.contentType())
+                        .param("cacheControl", "")
+                        .param("metadata", testFile.metadata()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("Успешное скачивание файла")
     void downloadFile_returns200() throws Exception {
         var projectFileUid = UUID.randomUUID();
         var fileBytes = "avatar-binary-content".getBytes(StandardCharsets.UTF_8);
@@ -140,7 +244,7 @@ public class FileControllerTest {
                 .andExpect(content().bytes(fileBytes));
     }
 
-    private String sha256Hex(byte[] fileBytes) {
+    private static String sha256Hex(byte[] fileBytes) {
         try {
             var digest = MessageDigest.getInstance("SHA-256");
             var hashBytes = digest.digest(fileBytes);

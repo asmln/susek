@@ -35,6 +35,7 @@ class HttpUtilTest {
     }
 
     @Test
+    @DisplayName("Успешная нормализация URL'ов")
     void normalizeUrl() {
         var rawUrl = "ccc/bbb/aaa?b=1&a=2";
         var normalizeUrl = "ccc/bbb/aaa?a=2&b=1";
