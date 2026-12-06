@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public record FileStreamDownload(
         InputStream content,
+        Long size,
         UUID projectFileUid,
         String checksum,
         Instant updatedAt,

@@ -9,13 +9,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 class ApiExceptionHandler {
 
-    @ExceptionHandler(ProjectNotFoundException.class)
-    ProblemDetail notFound(ProjectNotFoundException ex) {
+    @ExceptionHandler({ProjectNotFoundException.class, ProjectFileNotFoundException.class})
+    ProblemDetail notFound(Exception ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(ProjectGoneException.class)
-    ProblemDetail gone(ProjectGoneException ex) {
+    @ExceptionHandler({ProjectGoneException.class, ProjectFileGoneException.class})
+    ProblemDetail gone(Exception ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, ex.getMessage());
     }
 

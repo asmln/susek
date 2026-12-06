@@ -282,16 +282,22 @@ paths:
               $ref: '#/components/headers/CacheControl'
             Content-Disposition:
               $ref: '#/components/headers/ContentDisposition'
+            Content-Length:
+              $ref: '#/components/headers/ContentLength'
           content:
-            application/octet-stream:
+            '*/*':
               schema:
                 type: string
                 format: binary
         '304':
           description: Контент не изменился (If-None-Match совпал с ETag)
           headers:
+            X-Project-File-Uid:
+              $ref: '#/components/headers/XProjectFileUid'
             ETag:
               $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
             Cache-Control:
               $ref: '#/components/headers/CacheControl'
         '404':
@@ -317,6 +323,8 @@ paths:
               $ref: '#/components/headers/CacheControl'
             Content-Disposition:
               $ref: '#/components/headers/ContentDisposition'
+            Content-Length:
+              $ref: '#/components/headers/ContentLength'
         '404':
           $ref: '#/components/responses/NotFound'
         '410':
@@ -426,16 +434,22 @@ paths:
               $ref: '#/components/headers/CacheControl'
             Content-Disposition:
               $ref: '#/components/headers/ContentDisposition'
+            Content-Length:
+              $ref: '#/components/headers/ContentLength'
           content:
-            application/octet-stream:
+            '*/*':
               schema:
                 type: string
                 format: binary
         '304':
           description: Контент не изменился (If-None-Match совпал с ETag)
           headers:
+            X-Project-File-Uid:
+              $ref: '#/components/headers/XProjectFileUid'
             ETag:
               $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
             Cache-Control:
               $ref: '#/components/headers/CacheControl'
         '400':
@@ -529,7 +543,7 @@ paths:
         required: true
         description: Файл на замену
         content:
-          application/octet-stream:
+          '*/*':
             schema:
               type: string
               format: binary
@@ -680,6 +694,12 @@ components:
       schema:
         type: string
       example: "inline; filename*=UTF-8''avatar.jpg"
+    ContentLength:
+      description: Размер файла в байтах
+      schema:
+        type: integer
+        format: int64
+        example: 1048576
   schemas:
     ProjectStatus:
       type: string

@@ -19,7 +19,6 @@ import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
 import java.net.URI;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @RestController
@@ -70,21 +69,20 @@ public class FileController implements FileApi {
 	public ResponseEntity<Resource> downloadFileByUid(UUID projectFileUid, String ifNoneMatch) {
 		var fileContent = fileService.downloadFile(projectFileUid, ifNoneMatch);
 		return switch (fileContent) {
-			case FileStreamDownload fsd -> {
-				InputStreamResource resource = new InputStreamResource(fsd.content());
-				yield ResponseEntity.ok()
-						.header("X-Project-File-Uid", fsd.projectFileUid().toString())
-						.header(HttpHeaders.LAST_MODIFIED, fsd.updatedAt().truncatedTo(ChronoUnit.SECONDS).toString())
-						.header(HttpHeaders.CACHE_CONTROL, fsd.cacheControl())
-						.header(HttpHeaders.CONTENT_DISPOSITION, fsd.contentDisposition().getValue())
-						.headers(HttpUtil.jsonNodeToHeaders(fsd.metadata()))
-						.eTag(fsd.checksum())
-						.contentType(MediaType.parseMediaType(fsd.contentType()))
-						.body(resource);
-			}
+			case FileStreamDownload fsd -> ResponseEntity.ok()
+                    .header("X-Project-File-Uid", fsd.projectFileUid().toString())
+                    .lastModified(fsd.updatedAt())
+                    .header(HttpHeaders.CACHE_CONTROL, fsd.cacheControl())
+                    .header(HttpHeaders.CONTENT_DISPOSITION, fsd.contentDisposition().getValue())
+                    .headers(HttpUtil.jsonNodeToHeaders(fsd.metadata()))
+                    .eTag(fsd.checksum())
+                    .contentType(MediaType.parseMediaType(fsd.contentType()))
+					.contentLength(fsd.size())
+                    .body(new InputStreamResource(fsd.content()));
             case FileNotChangedDownload fnd -> ResponseEntity.status(HttpStatus.NOT_MODIFIED)
 					.header("X-Project-File-Uid", fnd.projectFileUid().toString())
 					.header(HttpHeaders.CACHE_CONTROL, fnd.cacheControl())
+					.lastModified(fnd.updatedAt())
 					.headers(HttpUtil.jsonNodeToHeaders(fnd.metadata()))
 					.eTag(fnd.checksum())
 					.build();

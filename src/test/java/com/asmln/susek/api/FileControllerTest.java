@@ -4,10 +4,9 @@ import com.asmln.rest.model.ContentDisposition;
 import com.asmln.rest.model.File;
 import com.asmln.rest.model.FileStatus;
 import com.asmln.rest.model.StorageFile;
+import com.asmln.susek.model.FileNotChangedDownload;
 import com.asmln.susek.model.FileStreamDownload;
-import com.asmln.susek.model.exception.ConflictUrlTakenException;
-import com.asmln.susek.model.exception.ProjectGoneException;
-import com.asmln.susek.model.exception.ProjectNotFoundException;
+import com.asmln.susek.model.exception.*;
 import com.asmln.susek.service.FileService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -215,33 +214,77 @@ public class FileControllerTest {
     @Test
     @DisplayName("Успешное скачивание файла")
     void downloadFile_returns200() throws Exception {
-        var projectFileUid = UUID.randomUUID();
-        var fileBytes = "avatar-binary-content".getBytes(StandardCharsets.UTF_8);
-        var checksum = sha256Hex(fileBytes);
-        var contentType = MediaType.IMAGE_JPEG_VALUE;
-        var contentDisposition = ContentDisposition.INLINE;
         var metadataJson = objectMapper.readTree("{\"uploadedBy\":\"user-77\"}");
+        var lastModified = Instant.now().minus(1, ChronoUnit.DAYS);
+        var contentLength = (long) testFile.fileBytes().length;
 
-        when(fileService.downloadFile(projectFileUid, null))
+        when(fileService.downloadFile(testFile.projectFileUid(), null))
                 .thenReturn(
                         new FileStreamDownload(
-                                new ByteArrayInputStream(fileBytes),
-                                projectFileUid,
-                                checksum,
-                                Instant.now().minus(1, ChronoUnit.DAYS),
-                                contentType,
-                                contentDisposition,
+                                new ByteArrayInputStream(testFile.fileBytes()),
+                                contentLength,
+                                testFile.projectFileUid(),
+                                testFile.checksum(),
+                                lastModified,
+                                testFile.contentType(),
+                                testFile.contentDisposition(),
                                 "private, max-age=60",
                                 metadataJson
                         )
                 );
 
-        mockMvc.perform(get("/files/{projectFileUid}", projectFileUid))
+        mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ETAG, "\"" + checksum + "\""))
-                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, contentType))
+                .andExpect(header().string("X-Project-File-Uid", testFile.projectFileUid().toString()))
+                .andExpect(header().string(HttpHeaders.ETAG, "\"" + testFile.checksum() + "\""))
+                .andExpect(header().dateValue(HttpHeaders.LAST_MODIFIED, lastModified.toEpochMilli()))
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, testFile.contentType()))
+                .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, contentLength))
                 .andExpect(header().string("uploadedBy", "user-77"))
-                .andExpect(content().bytes(fileBytes));
+                .andExpect(content().bytes(testFile.fileBytes()));
+    }
+
+    @Test
+    @DisplayName("304 - скачивание файла, отвечаем, что результат брать из кэша")
+    void downloadFile_returns304() throws Exception {
+        var metadataJson = objectMapper.readTree("{\"uploadedBy\":\"user-77\"}");
+        var lastModified = Instant.now().minus(1, ChronoUnit.DAYS);
+        var cacheControl = "private, max-age=60";
+
+        when(fileService.downloadFile(testFile.projectFileUid(), testFile.checksum()))
+                .thenReturn(
+                        new FileNotChangedDownload(
+                                testFile.projectFileUid(),
+                                testFile.checksum(),
+                                lastModified,
+                                cacheControl,
+                                metadataJson
+                        )
+                );
+
+        mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isNotModified())
+                .andExpect(header().string("X-Project-File-Uid", testFile.projectFileUid().toString()))
+                .andExpect(header().string(HttpHeaders.ETAG, "\"" + testFile.checksum() + "\""))
+                .andExpect(header().dateValue(HttpHeaders.LAST_MODIFIED, lastModified.toEpochMilli()))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, cacheControl))
+                .andExpect(header().string("uploadedBy", "user-77"));
+    }
+
+    @Test
+    @DisplayName("404 - файл не найден")
+    void downloadFile_returns404ForFileNotFound() throws Exception {
+        when(fileService.downloadFile(testFile.projectFileUid(), null)).thenThrow(new ProjectFileNotFoundException(testFile.projectFileUid().toString()));
+        mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("410 - файл удалён")
+    void uploadFile_returns410ForFileGone() throws Exception {
+        when(fileService.downloadFile(testFile.projectFileUid(), null)).thenThrow(new ProjectFileGoneException(testFile.projectFileUid().toString()));
+        mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isGone());
     }
 
     private static String sha256Hex(byte[] fileBytes) {
