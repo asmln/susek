@@ -47,4 +47,8 @@ public class FileService {
         //TODO
         return null;
     }
+
+    public void deleteFile(UUID projectFileUid) {
+        //TODO
+    }
 }

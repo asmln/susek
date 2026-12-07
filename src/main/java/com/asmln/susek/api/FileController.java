@@ -2,6 +2,7 @@ package com.asmln.susek.api;
 
 import com.asmln.rest.api.FileApi;
 import com.asmln.rest.model.*;
+import com.asmln.rest.model.ContentDisposition;
 import com.asmln.susek.model.FileNotChangedDownload;
 import com.asmln.susek.model.FileStreamDownload;
 import com.asmln.susek.model.FileUpload;
@@ -9,10 +10,7 @@ import com.asmln.susek.model.exception.FileBadRequestException;
 import com.asmln.susek.service.FileService;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.JsonNode;
@@ -125,7 +123,8 @@ public class FileController implements FileApi {
 
 	@Override
 	public ResponseEntity<Void> deleteFile(UUID projectFileUid) {
-		return null;
+		fileService.deleteFile(projectFileUid);
+		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 
 	@Override

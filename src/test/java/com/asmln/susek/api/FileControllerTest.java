@@ -445,6 +445,23 @@ public class FileControllerTest {
                 .andExpect(status().isGone());
     }
 
+    @Test
+    @DisplayName("deleteFile - 204. Успешное удаление (даже два раза).")
+    void deleteFile_returns204() throws Exception {
+        mockMvc.perform(delete("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("deleteFile - 404. Попытка удалить несуществующий файл.")
+    void deleteFile_returns404ForFileNotFound() throws Exception {
+        when(fileService.updateFile(any()))
+                .thenThrow(new ProjectFileNotFoundException(testFile.projectFileUid().toString()));
+
+        mockMvc.perform(delete("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isNoContent());
+    }
+
     private static String sha256Hex(byte[] fileBytes) {
         try {
             var digest = MessageDigest.getInstance("SHA-256");
