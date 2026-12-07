@@ -36,4 +36,9 @@ public class FileService {
         //TODO
         return null;
     }
+
+    public FileDownload obtainFileMetadata(UUID projectFileUid, String checksum) {
+        //TODO
+        return null;
+    }
 }

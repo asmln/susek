@@ -90,8 +90,27 @@ public class FileController implements FileApi {
 	}
 
 	@Override
-	public ResponseEntity<Void> headFileByUid(UUID projectFileUid) {
-		return null;
+	public ResponseEntity<Void> headFileByUid(UUID projectFileUid, String ifNoneMatch) {
+		var fileContent = fileService.obtainFileMetadata(projectFileUid, normalizeEtag(ifNoneMatch));
+		return switch (fileContent) {
+			case FileStreamDownload fsd -> ResponseEntity.ok()
+					.header("X-Project-File-Uid", fsd.projectFileUid().toString())
+					.lastModified(fsd.updatedAt())
+					.header(HttpHeaders.CACHE_CONTROL, fsd.cacheControl())
+					.header(HttpHeaders.CONTENT_DISPOSITION, fsd.contentDisposition().getValue())
+					.headers(HttpUtil.jsonNodeToHeaders(fsd.metadata()))
+					.eTag(fsd.checksum())
+					.contentType(MediaType.parseMediaType(fsd.contentType()))
+					.contentLength(fsd.size())
+					.build();
+			case FileNotChangedDownload fnd -> ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+					.header("X-Project-File-Uid", fnd.projectFileUid().toString())
+					.header(HttpHeaders.CACHE_CONTROL, fnd.cacheControl())
+					.lastModified(fnd.updatedAt())
+					.headers(HttpUtil.jsonNodeToHeaders(fnd.metadata()))
+					.eTag(fnd.checksum())
+					.build();
+		};
 	}
 
 	@Override

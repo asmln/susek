@@ -33,8 +33,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(FileController.class)
@@ -271,7 +270,8 @@ public class FileControllerTest {
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + testFile.checksum() + "\""))
                 .andExpect(header().dateValue(HttpHeaders.LAST_MODIFIED, lastModified.toEpochMilli()))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, cacheControl))
-                .andExpect(header().string("uploadedBy", "user-77"));
+                .andExpect(header().string("uploadedBy", "user-77"))
+                .andExpect(content().bytes(new byte[0]));
     }
 
     @Test
@@ -287,6 +287,88 @@ public class FileControllerTest {
     void uploadFile_returns410ForFileGone() throws Exception {
         when(fileService.downloadFile(testFile.projectFileUid(), null)).thenThrow(new ProjectFileGoneException(testFile.projectFileUid().toString()));
         mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isGone());
+    }
+
+    @Test
+    @DisplayName("headFileByUid - 200. Возврат метаданных файла.")
+    void headFileByUid_returns200() throws Exception {
+        var metadataJson = objectMapper.readTree("{\"uploadedBy\":\"user-77\"}");
+        var lastModified = Instant.now().minus(1, ChronoUnit.DAYS);
+        var contentLength = (long) testFile.fileBytes().length;
+
+        when(fileService.obtainFileMetadata(testFile.projectFileUid(), null))
+                .thenReturn(
+                        new FileStreamDownload(
+                                null,
+                                contentLength,
+                                testFile.projectFileUid(),
+                                testFile.checksum(),
+                                lastModified,
+                                testFile.contentType(),
+                                testFile.contentDisposition(),
+                                "private, max-age=60",
+                                metadataJson
+                        )
+                );
+
+        mockMvc.perform(head("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Project-File-Uid", testFile.projectFileUid().toString()))
+                .andExpect(header().string(HttpHeaders.ETAG, "\"" + testFile.checksum() + "\""))
+                .andExpect(header().dateValue(HttpHeaders.LAST_MODIFIED, lastModified.toEpochMilli()))
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, testFile.contentType()))
+                .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, contentLength))
+                .andExpect(header().string("uploadedBy", "user-77"))
+                .andExpect(content().bytes(new byte[0]));
+    }
+
+    @Test
+    @DisplayName("headFileByUid - 304. Возврат метаданных файла для 304.")
+    void headFileByUid_returns304() throws Exception {
+        var metadataJson = objectMapper.readTree("{\"uploadedBy\":\"user-77\"}");
+        var lastModified = Instant.now().minus(1, ChronoUnit.DAYS);
+        var cacheControl = "private, max-age=60";
+
+        when(fileService.obtainFileMetadata(testFile.projectFileUid(), testFile.checksum()))
+                .thenReturn(
+                        new FileNotChangedDownload(
+                                testFile.projectFileUid(),
+                                testFile.checksum(),
+                                lastModified,
+                                cacheControl,
+                                metadataJson
+                        )
+                );
+
+        mockMvc.perform(
+                        head("/files/{projectFileUid}", testFile.projectFileUid())
+                                .header(HttpHeaders.IF_NONE_MATCH, "\"" + testFile.checksum() + "\"")
+                )
+                .andExpect(status().isNotModified())
+                .andExpect(header().string("X-Project-File-Uid", testFile.projectFileUid().toString()))
+                .andExpect(header().string(HttpHeaders.ETAG, "\"" + testFile.checksum() + "\""))
+                .andExpect(header().dateValue(HttpHeaders.LAST_MODIFIED, lastModified.toEpochMilli()))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, cacheControl))
+                .andExpect(header().string("uploadedBy", "user-77"))
+                .andExpect(content().bytes(new byte[0]));
+    }
+
+    @Test
+    @DisplayName("headFileByUid - 404. Файл не найден.")
+    void headFileByUid_returns404ForFileNotFound() throws Exception {
+        when(fileService.obtainFileMetadata(testFile.projectFileUid(), null))
+                .thenThrow(new ProjectFileNotFoundException(testFile.projectFileUid().toString()));
+        mockMvc.perform(head("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("headFileByUid - 410. Файл удалён.")
+    void headFileByUid_returns410ForFileGone() throws Exception {
+        when(fileService.obtainFileMetadata(testFile.projectFileUid(), null))
+                .thenThrow(new ProjectFileGoneException(testFile.projectFileUid().toString()));
+        mockMvc.perform(head("/files/{projectFileUid}", testFile.projectFileUid()))
                 .andExpect(status().isGone());
     }
 

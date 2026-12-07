@@ -309,6 +309,8 @@ paths:
       operationId: headFileByUid
       summary: Проверка файла по uuid (без тела)
       description: Те же заголовки, что у GET контента, без тела ответа.
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Файл существует и активен
@@ -325,6 +327,17 @@ paths:
               $ref: '#/components/headers/ContentDisposition'
             Content-Length:
               $ref: '#/components/headers/ContentLength'
+        '304':
+          description: Контент не изменился (If-None-Match совпал с ETag)
+          headers:
+            X-Project-File-Uid:
+              $ref: '#/components/headers/XProjectFileUid'
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
         '404':
           $ref: '#/components/responses/NotFound'
         '410':
