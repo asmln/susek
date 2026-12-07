@@ -83,7 +83,7 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("Успешная загрузка файла")
+    @DisplayName("uploadFile - 200. Успешная загрузка файла.")
     void uploadFile_returns200() throws Exception {
         var file = new MockMultipartFile(
                 "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
@@ -137,7 +137,7 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("400 для исключения в процессе загрузки файла")
+    @DisplayName("uploadFile - 400. Для исключения в процессе загрузки файла.")
     void uploadFile_returns400ForIOException() throws Exception {
         var file = mock(MockMultipartFile.class);
         when(file.getInputStream()).thenThrow(new IOException("boom"));
@@ -154,7 +154,7 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("404 - Project не найден")
+    @DisplayName("uploadFile - 404. Project не найден.")
     void uploadFile_returns404ForProjectNotFound() throws Exception {
         var file = new MockMultipartFile(
                 "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
@@ -173,7 +173,7 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("410 - Project удалён")
+    @DisplayName("uploadFile - 410. Project удалён.")
     void uploadFile_returns410ForProjectGone() throws Exception {
         var file = new MockMultipartFile(
                 "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
@@ -192,7 +192,7 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("409 - конфликт URL'ов")
+    @DisplayName("uploadFile - 409. Конфликт URL'ов.")
     void uploadFile_returns409ForConflictUrlTaken() throws Exception {
         var file = new MockMultipartFile(
                 "file", testFile.fileName(), testFile.contentType(), testFile.fileBytes()
@@ -211,8 +211,8 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("Успешное скачивание файла")
-    void downloadFile_returns200() throws Exception {
+    @DisplayName("downloadFileByUid - 200. Успешное скачивание файла.")
+    void downloadFileByUid_returns200() throws Exception {
         var metadataJson = objectMapper.readTree("{\"uploadedBy\":\"user-77\"}");
         var lastModified = Instant.now().minus(1, ChronoUnit.DAYS);
         var contentLength = (long) testFile.fileBytes().length;
@@ -244,8 +244,8 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("304 - скачивание файла, отвечаем, что результат брать из кэша")
-    void downloadFile_returns304() throws Exception {
+    @DisplayName("downloadFileByUid - 304. Скачивание файла, отвечаем, что результат брать из кэша.")
+    void downloadFileByUid_returns304() throws Exception {
         var metadataJson = objectMapper.readTree("{\"uploadedBy\":\"user-77\"}");
         var lastModified = Instant.now().minus(1, ChronoUnit.DAYS);
         var cacheControl = "private, max-age=60";
@@ -275,16 +275,16 @@ public class FileControllerTest {
     }
 
     @Test
-    @DisplayName("404 - файл не найден")
-    void downloadFile_returns404ForFileNotFound() throws Exception {
+    @DisplayName("downloadFileByUid - 404. Файл не найден.")
+    void downloadFileByUid_returns404ForFileNotFound() throws Exception {
         when(fileService.downloadFile(testFile.projectFileUid(), null)).thenThrow(new ProjectFileNotFoundException(testFile.projectFileUid().toString()));
         mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("410 - файл удалён")
-    void uploadFile_returns410ForFileGone() throws Exception {
+    @DisplayName("downloadFileByUid - 410. Файл удалён.")
+    void downloadFileByUid_returns410ForFileGone() throws Exception {
         when(fileService.downloadFile(testFile.projectFileUid(), null)).thenThrow(new ProjectFileGoneException(testFile.projectFileUid().toString()));
         mockMvc.perform(get("/files/{projectFileUid}", testFile.projectFileUid()))
                 .andExpect(status().isGone());
