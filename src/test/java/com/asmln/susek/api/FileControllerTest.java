@@ -1,9 +1,6 @@
 package com.asmln.susek.api;
 
-import com.asmln.rest.model.ContentDisposition;
-import com.asmln.rest.model.File;
-import com.asmln.rest.model.FileStatus;
-import com.asmln.rest.model.StorageFile;
+import com.asmln.rest.model.*;
 import com.asmln.susek.model.FileNotChangedDownload;
 import com.asmln.susek.model.FileStreamDownload;
 import com.asmln.susek.model.exception.*;
@@ -369,6 +366,82 @@ public class FileControllerTest {
         when(fileService.obtainFileMetadata(testFile.projectFileUid(), null))
                 .thenThrow(new ProjectFileGoneException(testFile.projectFileUid().toString()));
         mockMvc.perform(head("/files/{projectFileUid}", testFile.projectFileUid()))
+                .andExpect(status().isGone());
+    }
+
+    @Test
+    @DisplayName("updateFile - 200. Успешное изменение статуса файла.")
+    void updateFile_returns200ForStatusUpdate() throws Exception {
+        when(fileService.updateFile(any()))
+                .thenReturn(
+                        new File(
+                                testFile.projectFileUid(),
+                                PROJECT_UID_ADS,
+                                testFile.businessUrl(),
+                                testFile.fileName(),
+                                testFile.contentType(),
+                                testFile.contentDisposition(),
+                                null,
+                                objectMapper.readTree(testFile.metadata()),
+                                FileStatus.INACTIVE,
+                                0,
+                                Instant.now(),
+                                Instant.now(),
+                                null,
+                                null,
+                                new StorageFile(
+                                        testFile.storageFileUid(),
+                                        10L,
+                                        testFile.checksum(),
+                                        testFile.checksumAlg(),
+                                        testFile.contentType(),
+                                        Instant.now()
+                                )
+                        )
+                );
+
+        mockMvc.perform(patch("/files/{projectFileUid}", testFile.projectFileUid())
+                    .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"" + FileStatus.INACTIVE.getValue() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projectFileUid").value(testFile.projectFileUid().toString()))
+                .andExpect(jsonPath("$.projectUid").value(PROJECT_UID_ADS))
+                .andExpect(jsonPath("$.status").value(FileStatus.INACTIVE.getValue()))
+                .andExpect(jsonPath("$.businessUrl").value(testFile.businessUrl()))
+                .andExpect(jsonPath("$.storage.checksumAlg").value(testFile.checksumAlg()))
+                .andExpect(jsonPath("$.storage.checksum").value(testFile.checksum()));
+    }
+
+    @Test
+    @DisplayName("updateFile - 400. Нельзя менять статус на DELETED через patch.")
+    void updateFile_returns400ForStatusDeleted() throws Exception {
+        mockMvc.perform(patch("/files/{projectFileUid}", testFile.projectFileUid())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"" + FileStatus.DELETED.getValue() + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("updateFile - 404. Попытка обновить несуществующий файл.")
+    void updateFile_returns404ForFileNotFound() throws Exception {
+        when(fileService.updateFile(any()))
+                .thenThrow(new ProjectFileNotFoundException(testFile.projectFileUid().toString()));
+
+        mockMvc.perform(patch("/files/{projectFileUid}", testFile.projectFileUid())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"" + FileStatus.INACTIVE.getValue() + "\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("updateFile - 410. Попытка обновить удалённый файл.")
+    void updateFile_returns410ForFileGone() throws Exception {
+        when(fileService.updateFile(any()))
+                .thenThrow(new ProjectFileGoneException(testFile.projectFileUid().toString()));
+
+        mockMvc.perform(patch("/files/{projectFileUid}", testFile.projectFileUid())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"" + FileStatus.INACTIVE.getValue() + "\"}"))
                 .andExpect(status().isGone());
     }
 

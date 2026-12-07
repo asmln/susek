@@ -114,8 +114,13 @@ public class FileController implements FileApi {
 	}
 
 	@Override
-	public ResponseEntity<File> updateFile(UUID projectFileUid, FileUpdate body) {
-		return null;
+	public ResponseEntity<File> updateFile(UUID projectFileUid, FileUpdate fileUpdate) {
+		if (FileStatus.DELETED.equals(fileUpdate.status())) {
+			throw new FileBadRequestException("Нельзя установить статус DELETED. Воспользуйтесь методом DELETE.");
+		}
+		var file = fileService.updateFile(fileUpdate);
+		return ResponseEntity.ok()
+				.body(file);
 	}
 
 	@Override

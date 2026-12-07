@@ -349,8 +349,8 @@ paths:
       description: |
         Скрытие файла: {"status":"INACTIVE"} - контент начнёт отвечать 404.
         Возврат: {"status":"ACTIVE"}. Статус DELETED через PATCH недоступен -
-        используйте DELETE. metadata заменяется целиком; contentType: null
-        сбрасывает переопределение (используется определённый для блоба).
+        используйте DELETE. 
+        null в каком-то поле - не меняем.
       requestBody:
         required: true
         description: Новые метаданные для файла

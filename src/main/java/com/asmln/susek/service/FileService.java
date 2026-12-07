@@ -1,6 +1,7 @@
 package com.asmln.susek.service;
 
 import com.asmln.rest.model.File;
+import com.asmln.rest.model.FileUpdate;
 import com.asmln.rest.model.ProjectStatus;
 import com.asmln.susek.model.FileDownload;
 import com.asmln.susek.model.FileUpload;
@@ -38,6 +39,11 @@ public class FileService {
     }
 
     public FileDownload obtainFileMetadata(UUID projectFileUid, String checksum) {
+        //TODO
+        return null;
+    }
+
+    public File updateFile(FileUpdate fileUpdate) {
         //TODO
         return null;
     }
