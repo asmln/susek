@@ -128,8 +128,10 @@ public class FileController implements FileApi {
 	}
 
 	@Override
-	public ResponseEntity<File> getFileMetadata(UUID projectFileUid) {
-		return null;
+	public ResponseEntity<File> getFileInfo(UUID projectFileUid) {
+		var file = fileService.obtainFile(projectFileUid);
+		return ResponseEntity.ok()
+				.body(file);
 	}
 
 	@Override

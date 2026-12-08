@@ -43,6 +43,10 @@ public class FileService {
         return null;
     }
 
+    public File obtainFile(UUID projectFileUid) {
+        return null;
+    }
+
     public File updateFile(FileUpdate fileUpdate) {
         //TODO
         return null;

@@ -462,6 +462,67 @@ public class FileControllerTest {
                 .andExpect(status().isNoContent());
     }
 
+    @Test
+    @DisplayName("getFileInfo - 200. Успешное предоставление полной информации о файле.")
+    void getFileInfo_returns200() throws Exception {
+        when(fileService.obtainFile(any()))
+                .thenReturn(
+                        new File(
+                                testFile.projectFileUid(),
+                                PROJECT_UID_ADS,
+                                testFile.businessUrl(),
+                                testFile.fileName(),
+                                testFile.contentType(),
+                                testFile.contentDisposition(),
+                                null,
+                                objectMapper.readTree(testFile.metadata()),
+                                FileStatus.INACTIVE,
+                                0,
+                                Instant.now(),
+                                Instant.now(),
+                                null,
+                                null,
+                                new StorageFile(
+                                        testFile.storageFileUid(),
+                                        10L,
+                                        testFile.checksum(),
+                                        testFile.checksumAlg(),
+                                        testFile.contentType(),
+                                        Instant.now()
+                                )
+                        )
+                );
+
+        mockMvc.perform(get("/files/{projectFileUid}/info", testFile.projectFileUid()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projectFileUid").value(testFile.projectFileUid().toString()))
+                .andExpect(jsonPath("$.projectUid").value(PROJECT_UID_ADS))
+                .andExpect(jsonPath("$.status").value(FileStatus.INACTIVE.getValue()))
+                .andExpect(jsonPath("$.businessUrl").value(testFile.businessUrl()))
+                .andExpect(jsonPath("$.storage.checksumAlg").value(testFile.checksumAlg()))
+                .andExpect(jsonPath("$.storage.checksum").value(testFile.checksum()));
+    }
+
+    @Test
+    @DisplayName("getFileInfo - 404. Попытка получить информацию по несуществующему файлу.")
+    void getFileInfo_returns404ForFileNotFound() throws Exception {
+        when(fileService.obtainFile(any()))
+                .thenThrow(new ProjectFileNotFoundException(testFile.projectFileUid().toString()));
+
+        mockMvc.perform(get("/files/{projectFileUid}/info", testFile.projectFileUid()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("getFileInfo - 410. Попытка получить информацию по удалённому файлу.")
+    void getFileInfo_returns410ForFileGone() throws Exception {
+        when(fileService.obtainFile(any()))
+                .thenThrow(new ProjectFileGoneException(testFile.projectFileUid().toString()));
+
+        mockMvc.perform(get("/files/{projectFileUid}/info", testFile.projectFileUid()))
+                .andExpect(status().isGone());
+    }
+
     private static String sha256Hex(byte[] fileBytes) {
         try {
             var digest = MessageDigest.getInstance("SHA-256");

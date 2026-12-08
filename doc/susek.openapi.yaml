@@ -33,8 +33,8 @@ info:
     ## Статусы ссылки (File.status)
 
     - ACTIVE - видна, контент отдаётся;
-    - INACTIVE - скрыта (заполняется `inactiveAt`): отдача контента отвечает 404 («файла нет»), метаданные
-      доступны управляющим эндпоинтам; возвращается PATCH-ем `{"status":"ACTIVE"}`;
+    - INACTIVE - скрыта (заполняется `inactiveAt`): отдача контента отвечает 404 («файла нет»), информация о файле
+      доступна управляющим эндпоинтам; возвращается PATCH-ем `{"status":"ACTIVE"}`;
     - DELETED - мягкое удаление (заполняется `deletedAt`); контент отвечает 410;
       URL освобождается и может быть занят новой загрузкой. Физический блоб удаляет
       GC после retention-периода, когда на него не осталось ссылок.
@@ -198,12 +198,11 @@ paths:
         Сохраняет контент (StorageFile) и создаёт бизнес-ссылку (ProjectFile).
         Контент дедуплицируется: если блоб с таким checksum уже есть, новый файл
         на диск не пишется. Поведение при занятом бизнес-URL - см. ответы 200 и 409.
-        Поля params и metadata передаются JSON-строками (multipart-поле всегда
-        строка); все значения карты параметров приводятся к строкам.
+        Поле metadata передаётся JSON-строкой.
         Content-Disposition по умолчанию - INLINE.
       requestBody:
         required: true
-        description: Загружаемый файл и его метаданные
+        description: Загружаемый файл и информация о нём (свойства, метаданные)
         content:
           multipart/form-data:
             schema:
@@ -353,7 +352,7 @@ paths:
         null в каком-то поле - не меняем.
       requestBody:
         required: true
-        description: Новые метаданные для файла
+        description: Новые свойства и метаданные для файла
         content:
           application/json:
             schema:
@@ -391,19 +390,19 @@ paths:
           description: Ссылка помечена удалённой (или была удалена ранее)
         '404':
           $ref: '#/components/responses/NotFound'
-  /files/{projectFileUid}/metadata:
+  /files/{projectFileUid}/info:
     parameters:
       - $ref: '#/components/parameters/ProjectFileUid'
     get:
       tags: [file]
-      operationId: getFileMetadata
-      summary: Метаданные файла по uuid
+      operationId: getFileInfo
+      summary: Информация о файле по projectFileUid
       description: |
-        Управляющий эндпоинт: возвращает ссылку в любом статусе, кроме DELETED
+        Управляющий эндпоинт: возвращает информацию о файле в любом статусе, кроме DELETED
         (410); поле status сообщит, если файл скрыт (INACTIVE).
       responses:
         '200':
-          description: Метаданные ссылки
+          description: Информация о файле
           content:
             application/json:
               schema:
@@ -962,8 +961,7 @@ components:
       additionalProperties: false
       description: |
         Частичное обновление ссылки. Скрытие - {"status":"INACTIVE"}, возврат -
-        {"status":"ACTIVE"}; DELETED - только через DELETE. metadata заменяется
-        целиком; contentType: null сбрасывает переопределение.
+        {"status":"ACTIVE"}; DELETED - только через DELETE.
       properties:
         status:
           $ref: '#/components/schemas/FileStatus'
