@@ -138,11 +138,6 @@ public class FileController implements FileApi {
 		return fileHead(fileContent);
 	}
 
-	@Override
-	public ResponseEntity<File> replaceFileByBusinessUrl(String projectUid, String businessUrl, String ifMatch, String xFileFilename, String xContentType, ContentDisposition xDisposition, String xCacheControl, Resource body) {
-		return null;
-	}
-
 	private ResponseEntity<Resource> fileContent(FileDownload fileContent) {
 		return switch (fileContent) {
 			case FileStreamDownload fsd -> ResponseEntity.ok()
