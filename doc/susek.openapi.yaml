@@ -68,6 +68,8 @@ tags:
     description: Проекты-владельцы файлов
   - name: file
     description: Загрузка, отдача и жизненный цикл файлов
+  - name: businessUrl
+    description: Получение файлов по бизнес-URL
 paths:
   /projects:
     get:
@@ -419,7 +421,7 @@ paths:
       - $ref: '#/components/parameters/ProjectUid'
       - $ref: '#/components/parameters/BusinessUrl'
     get:
-      tags: [file]
+      tags: [businessUrl]
       operationId: downloadFileByBusinessUrl
       summary: Получение файла по бизнес-URL (контент)
       description: |
@@ -469,7 +471,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     head:
-      tags: [file]
+      tags: [businessUrl]
       operationId: headFileByBusinessUrl
       summary: Проверка файла по бизнес-URL (без тела)
       description: Те же заголовки, что у GET контента, без тела ответа.
