@@ -38,7 +38,17 @@ public class FileService {
         return null;
     }
 
+    public FileDownload downloadFile(String projectUid, String businessUrl, String checksum) {
+        //TODO
+        return null;
+    }
+
     public FileDownload obtainFileMetadata(UUID projectFileUid, String checksum) {
+        //TODO
+        return null;
+    }
+
+    public FileDownload obtainFileMetadata(String projectUid, String businessUrl, String checksum) {
         //TODO
         return null;
     }

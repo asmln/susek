@@ -414,7 +414,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         '410':
           $ref: '#/components/responses/Gone'
-  /files/{projectUid}/{businessUrl}:
+  /f/{projectUid}/{businessUrl}:
     parameters:
       - $ref: '#/components/parameters/ProjectUid'
       - $ref: '#/components/parameters/BusinessUrl'
@@ -426,8 +426,8 @@ paths:
         Основной эндпоинт отдачи: nginx проксирует сюда запросы вида
         /files/{projectUid}/{route}?... Query-параметры передаются как есть и
         канонизируются сервером.
-        X-Project-File-Uid в ответе - идентификатор
-        ссылки для последующего управления (PATCH/DELETE).
+        X-Project-File-Uid в ответе - идентификатор ссылки для последующего 
+        управления (PATCH/DELETE).
       security: []
       x-query-passthrough: true
       parameters:
@@ -468,8 +468,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
-        '410':
-          $ref: '#/components/responses/Gone'
     head:
       tags: [file]
       operationId: headFileByBusinessUrl
@@ -497,8 +495,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
-        '410':
-          $ref: '#/components/responses/Gone'
     put:
       tags: [file]
       operationId: replaceFileByBusinessUrl
@@ -625,15 +621,15 @@ components:
       in: path
       required: true
       description: |
-        Базовая часть бизнес-URL (route) - константное имя типа ссылки без слэшей в начале и конце.
-        Карта параметров передаётся в строке запроса. Пример: запрос
+        Базовая часть бизнес-URL (route).
+        Query-параметры надо добавить в businessUrl (Spring не добавит их). Пример: запрос
         GET /files/ads/getUserImage/file?id=123 соответствует пути
-        /files/{projectUid}/{*businessUrl} с projectUid=ads, businessUrl=getUserImage/file?id=123
+        /files/{projectUid}/{*businessUrl} с projectUid=ads, businessUrl=/getUserImage/file
+        Для дальнейшего сохранения или поиска используем /getUserImage/file?id=123
       schema:
         type: string
         minLength: 1
         maxLength: 128
-        pattern: '^[^/]+(?:/[^/]+)*$'
       example: getUserImage
     StatusFilter:
       name: status
