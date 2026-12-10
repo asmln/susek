@@ -10,27 +10,27 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class ApiExceptionHandler {
 
     @ExceptionHandler({ProjectNotFoundException.class, ProjectFileNotFoundException.class})
-    ProblemDetail notFound(Exception ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    ProblemDetail notFound(Exception e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
     @ExceptionHandler({ProjectGoneException.class, ProjectFileGoneException.class})
-    ProblemDetail gone(Exception ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, ex.getMessage());
+    ProblemDetail gone(Exception e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, e.getMessage());
     }
 
     @ExceptionHandler(ProjectUidAlreadyTakenException.class)
-    ProblemDetail conflict(ProjectUidAlreadyTakenException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    ProblemDetail conflict(ProjectUidAlreadyTakenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
     @ExceptionHandler(FileBadRequestException.class)
-    ProblemDetail badRequest(FileBadRequestException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    ProblemDetail badRequest(FileBadRequestException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(ConflictUrlTakenException.class)
-    ProblemDetail badRequest(ConflictUrlTakenException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    ProblemDetail badRequest(ConflictUrlTakenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 }

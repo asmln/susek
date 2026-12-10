@@ -3,10 +3,12 @@ CREATE TABLE project_file (
                               project_uid         VARCHAR(64)   NOT NULL,
                               storage_file_uid    UUID          NOT NULL,
                               business_url        VARCHAR(1024) NOT NULL, -- нормализованный бизнес-URL с упорядоченными параметрами, например: getUserImage?id=123
-                              filename            VARCHAR(255)  NOT NULL,
+                              file_name           VARCHAR(255)  NOT NULL,
                               cache_control       VARCHAR(255)  NULL,
                               content_disposition VARCHAR(32)   NOT NULL DEFAULT 'INLINE',
+                              content_type        VARCHAR(255)  NULL,
                               metadata            JSONB         NOT NULL DEFAULT '{}'::jsonb,
+                              revision            INT           NOT NULL DEFAULT 0,
                               created_at          TIMESTAMPTZ   NOT NULL DEFAULT now(),
                               updated_at          TIMESTAMPTZ   NOT NULL DEFAULT now(),
                               inactive_at         TIMESTAMPTZ   NULL,

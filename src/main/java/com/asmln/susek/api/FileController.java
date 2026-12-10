@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.util.UUID;
 
@@ -34,14 +35,17 @@ public class FileController extends AbstractFileController implements FileApi {
 	- cacheControl == '' - значит null
 	- metadata == '{}' - значит null
 	 */
-	public ResponseEntity<File> uploadFile(
+	public ResponseEntity<ProjectFile> uploadFile(
 			MultipartFile file, String projectUid, String businessUrl, String filename, String contentType,
 			ContentDisposition contentDisposition, String cacheControl, JsonNode metadata
 	) {
-		try {
+		if (file.isEmpty()) {
+			throw new FileBadRequestException("Файл не должен быть пустым");
+		}
+		try (InputStream inputStream = file.getInputStream()) {
 			var fileUpload = FileUpload.from(
 					file,
-					file.getInputStream(),
+					inputStream,
 					projectUid,
 					HttpUtil.normalizeUrl(businessUrl),
 					filename,
@@ -55,7 +59,7 @@ public class FileController extends AbstractFileController implements FileApi {
 			return ResponseEntity.ok()
 					.header(HttpHeaders.LOCATION, location.toString())
 					.body(fileResult);
-		} catch (IOException ex) {
+		} catch (IOException e) {
 			throw new FileBadRequestException("Поток не передан");
 		}
 	}
@@ -73,7 +77,7 @@ public class FileController extends AbstractFileController implements FileApi {
 	}
 
 	@Override
-	public ResponseEntity<File> updateFile(UUID projectFileUid, FileUpdate fileUpdate) {
+	public ResponseEntity<ProjectFile> updateFile(UUID projectFileUid, FileUpdate fileUpdate) {
 		if (FileStatus.DELETED.equals(fileUpdate.status())) {
 			throw new FileBadRequestException("Нельзя установить статус DELETED. Воспользуйтесь методом DELETE.");
 		}
@@ -89,7 +93,7 @@ public class FileController extends AbstractFileController implements FileApi {
 	}
 
 	@Override
-	public ResponseEntity<File> getFileInfo(UUID projectFileUid) {
+	public ResponseEntity<ProjectFile> getFileInfo(UUID projectFileUid) {
 		var file = fileService.obtainFile(projectFileUid);
 		return ResponseEntity.ok()
 				.body(file);

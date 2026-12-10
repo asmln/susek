@@ -23,7 +23,7 @@ public class ProjectService {
     public Project create(ProjectCreate createRequest) {
         try {
             return projectRepository.save(createRequest);
-        } catch (DuplicateKeyException ex) {
+        } catch (DuplicateKeyException e) {
             throw new ProjectUidAlreadyTakenException(createRequest.uid());
         }
     }

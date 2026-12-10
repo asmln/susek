@@ -1,13 +1,16 @@
 package com.asmln.susek.service;
 
-import com.asmln.rest.model.File;
 import com.asmln.rest.model.FileUpdate;
+import com.asmln.rest.model.ProjectFile;
 import com.asmln.rest.model.ProjectStatus;
 import com.asmln.susek.model.FileDownload;
 import com.asmln.susek.model.FileUpload;
 import com.asmln.susek.model.exception.ProjectGoneException;
 import com.asmln.susek.model.exception.ProjectNotFoundException;
+import com.asmln.susek.repository.ProjectFileRepository;
+import com.asmln.susek.repository.StorageFileRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.UUID;
 
@@ -15,12 +18,20 @@ import java.util.UUID;
 public class FileService {
 
     private final ProjectService projectService;
+    private final StorageFileRepository storageFileRepository;
+    private final ProjectFileRepository projectFileRepository;
+    private final Storage storage;
+    private final TransactionTemplate transactionTemplate;
 
-    public FileService(ProjectService projectService) {
+    public FileService(ProjectService projectService, StorageFileRepository storageFileRepository, ProjectFileRepository projectFileRepository, Storage storage, TransactionTemplate transactionTemplate) {
         this.projectService = projectService;
+        this.storageFileRepository = storageFileRepository;
+        this.projectFileRepository = projectFileRepository;
+        this.storage = storage;
+        this.transactionTemplate = transactionTemplate;
     }
 
-    public File uploadFile(FileUpload fileUpload) {
+    public ProjectFile uploadFile(FileUpload fileUpload) {
         var projectUid = fileUpload.projectUid();
         var project = projectService.getByUid(projectUid);
         if (project == null) {
@@ -29,8 +40,27 @@ public class FileService {
         if (!ProjectStatus.ACTIVE.equals(project.status())) {
             throw new ProjectGoneException(projectUid);
         }
-        //TODO
-        return null;
+        var storageFileName = UUID.randomUUID().toString().replace("-", "");
+        var storageFile = storage.writeTmpFile(storageFileName, fileUpload.originalFilename(), fileUpload.content());
+        // Может быть ситуация, когда два одинаковых файла одновременно грузятся.
+        // Запись во временный файл выполнилась выше. Она может быть медленной при медленном соединении + нам нужен хэш до начала транзакции.
+        // Перенести файл на постоянное место жительства должен только один поток.
+        // Для этого используются вставка в БД и перемещение (если файл новый) в одной транзакции.
+        // Файлы планируются небольшие (до 20 MB) и при переносе стараемся использовать быструю операцию.
+        try {
+            return transactionTemplate.execute(_ -> {
+                var savedStorageFile = storageFileRepository.saveFile(storageFile);
+                if (storageFileName.equals(savedStorageFile.storageFileName())) {
+                    // Новый файл. Тут надо его перенести на постоянное место жительства:
+                    storage.settleFile(storageFileName, savedStorageFile.createdAt());
+                }
+                // В любом случае создаём ProjectFile, даже если на основе старого StorageFile:
+                return projectFileRepository.saveFile(fileUpload, savedStorageFile);
+            });
+        } finally {
+            // Не получилось поместить файл в хранилище
+            storage.deleteTmpFile(storageFileName);
+        }
     }
 
     public FileDownload downloadFile(UUID projectFileUid, String checksum) {
@@ -53,11 +83,11 @@ public class FileService {
         return null;
     }
 
-    public File obtainFile(UUID projectFileUid) {
+    public ProjectFile obtainFile(UUID projectFileUid) {
         return null;
     }
 
-    public File updateFile(FileUpdate fileUpdate) {
+    public ProjectFile updateFile(FileUpdate fileUpdate) {
         //TODO
         return null;
     }

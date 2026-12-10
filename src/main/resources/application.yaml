@@ -1,6 +1,11 @@
 spring:
   application:
     name: susek
+  servlet:
+    multipart:
+      file-size-threshold: 64KB
+      max-file-size: 20MB
+      max-request-size: 20MB
 
   datasource:
     url: jdbc:postgresql://localhost:5432/susek-db
@@ -10,3 +15,7 @@ spring:
 
   # Включение Flyway (по умолчанию true, но лучше зафиксировать)
   flyway.enabled: true
+
+  storage:
+    filesystem.path: ${STORAGE_FILESYSTEM_PATH:./local-data/picstor}/storage
+    temp.path: ${STORAGE_FILESYSTEM_PATH:./local-data/picstor}/tmp

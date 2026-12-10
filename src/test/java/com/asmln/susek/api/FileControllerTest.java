@@ -86,7 +86,7 @@ public class FileControllerTest {
         );
         when(fileService.uploadFile(any()))
                 .thenReturn(
-                        new File(
+                        new ProjectFile(
                                 testFile.projectFileUid(),
                                 PROJECT_UID_ADS,
                                 testFile.businessUrl(),
@@ -107,6 +107,8 @@ public class FileControllerTest {
                                         testFile.checksum(),
                                         testFile.checksumAlg(),
                                         testFile.contentType(),
+                                        "storage-file-name",
+                                        Instant.now(),
                                         Instant.now()
                                 )
                         )
@@ -373,7 +375,7 @@ public class FileControllerTest {
     void updateFile_returns200ForStatusUpdate() throws Exception {
         when(fileService.updateFile(any()))
                 .thenReturn(
-                        new File(
+                        new ProjectFile(
                                 testFile.projectFileUid(),
                                 PROJECT_UID_ADS,
                                 testFile.businessUrl(),
@@ -394,6 +396,8 @@ public class FileControllerTest {
                                         testFile.checksum(),
                                         testFile.checksumAlg(),
                                         testFile.contentType(),
+                                        "storage-file-name",
+                                        Instant.now(),
                                         Instant.now()
                                 )
                         )
@@ -466,7 +470,7 @@ public class FileControllerTest {
     void getFileInfo_returns200() throws Exception {
         when(fileService.obtainFile(any()))
                 .thenReturn(
-                        new File(
+                        new ProjectFile(
                                 testFile.projectFileUid(),
                                 PROJECT_UID_ADS,
                                 testFile.businessUrl(),
@@ -487,6 +491,8 @@ public class FileControllerTest {
                                         testFile.checksum(),
                                         testFile.checksumAlg(),
                                         testFile.contentType(),
+                                        "storage-file-name",
+                                        Instant.now(),
                                         Instant.now()
                                 )
                         )

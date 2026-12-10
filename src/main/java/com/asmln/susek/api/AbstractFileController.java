@@ -1,35 +1,14 @@
 package com.asmln.susek.api;
 
-import com.asmln.rest.api.FileApi;
-import com.asmln.rest.model.ContentDisposition;
-import com.asmln.rest.model.File;
-import com.asmln.rest.model.FileStatus;
-import com.asmln.rest.model.FileUpdate;
 import com.asmln.susek.model.FileDownload;
 import com.asmln.susek.model.FileNotChangedDownload;
 import com.asmln.susek.model.FileStreamDownload;
-import com.asmln.susek.model.FileUpload;
-import com.asmln.susek.model.exception.FileBadRequestException;
-import com.asmln.susek.service.FileService;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.multipart.MultipartFile;
-import tools.jackson.databind.JsonNode;
-
-import java.io.IOException;
-import java.net.URI;
-import java.util.UUID;
 
 public abstract class AbstractFileController {
 

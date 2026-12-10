@@ -14,7 +14,7 @@ info:
       Статусы: ACTIVE, INACTIVE, DELETED.
     - **ProjectFile** (бизнес-уровень) - ссылка: проект + бизнес-URL + параметры
       отдачи (filename, content-type, content-disposition, cache-control) + метаданные.
-      В API представлена схемой `File`.
+      В API представлена схемой `ProjectFile`.
     - **StorageFile** (физический уровень) - файл на диске: путь, размер, checksum
       (SHA-256), content-type, определённый сервисом по magic bytes. Один блоб может
       обслуживать много ссылок: повторная загрузка контента с тем же checksum не
@@ -30,7 +30,7 @@ info:
     (400). Потом всё собирается в businessUrl.
     Ссылка уникальна в пределах проекта: `(projectUid, businessUrl)`.
 
-    ## Статусы ссылки (File.status)
+    ## Статусы ссылки (ProjectFile.status)
 
     - ACTIVE - видна, контент отдаётся;
     - INACTIVE - скрыта (заполняется `inactiveAt`): отдача контента отвечает 404 («файла нет»), информация о файле
@@ -244,7 +244,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/File'
+                $ref: '#/components/schemas/ProjectFile'
               examples:
                 avatar:
                   $ref: '#/components/examples/FileAvatar'
@@ -368,7 +368,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/File'
+                $ref: '#/components/schemas/ProjectFile'
               examples:
                 avatar:
                   $ref: '#/components/examples/FileAvatar'
@@ -408,7 +408,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/File'
+                $ref: '#/components/schemas/ProjectFile'
               examples:
                 avatar:
                   $ref: '#/components/examples/FileAvatar'
@@ -737,7 +737,7 @@ components:
     StorageFile:
       type: object
       description: Физический файл (StorageFile); один файл может обслуживать много ссылок
-      required: [storageFileUid, size, checksum, checksumAlg, contentType, createdAt]
+      required: [storageFileUid, size, checksum, checksumAlg, contentType, storageFileName, createdAt]
       properties:
         storageFileUid:
           type: string
@@ -756,10 +756,16 @@ components:
         contentType:
           type: [string, 'null']
           description: Определён сервисом по magic bytes (не по расширению)
+        storageFileName:
+          type: string
+          example: 4ac025fc-9cfa-4ceb-97b9-03e6a47f3bd5
         createdAt:
           type: string
           format: date-time
-    File:
+        updatedAt:
+          type: string
+          format: date-time
+    ProjectFile:
       type: object
       description: Бизнес-ссылка на файл (ProjectFile) вместе со сведениями о блобе
       required: [projectFileUid, projectUid, businessUrl, contentType, contentDisposition, metadata, status, revision, createdAt, updatedAt, storage]
@@ -1063,7 +1069,9 @@ components:
           checksum: '9f2c1d4e6a7b8c0d1e2f3a4b5c6d7e8f0a1b2c3d4e5f60718293a4b5c6d7e8f9'
           checksumAlg: SHA256
           contentType: image/jpeg
+          storageFileName: '2194b1f0-8b3c-3a2e-9f4a-5b6c7d8a3d23'
           createdAt: '2026-11-19T14:03:11.123Z'
+          updatedAt: '2026-11-19T14:03:11.123Z'
     FileAvatar2:
       description: Новая метадата для существующего в проекте файла
       value:
